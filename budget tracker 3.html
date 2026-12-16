@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Budget Tracker Pro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #f1f5f9;
+        }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(96, 165, 250, 0.3);
+        }
+        
+        .glow-button {
+            background: linear-gradient(45deg, #3b82f6, #6366f1);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-weight: 600;
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glow-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.5);
+        }
+        
+        .glow-button:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .glow-button:hover:before {
+            left: 100%;
+        }
+        
+        .income-card {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.2) 100%);
+            border-left: 4px solid #10b981;
+        }
+        
+        .expense-card {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.2) 100%);
+            border-left: 4px solid #ef4444;
+        }
+        
+        .balance-card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.2) 100%);
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .animated-number {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.7;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .transaction-item {
+            transition: all 0.3s ease;
+            transform-origin: center;
+        }
+        
+        .transaction-item:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .action-btn {
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .transaction-item:hover .action-btn {
+            opacity: 1;
+        }
+        
+        .sparkle {
+            position: fixed;
+            pointer-events: none;
+            animation: sparkle 1s ease-out forwards;
+        }
+        
+        @keyframes sparkle {
+            0% {
+                transform: scale(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1) rotate(180deg);
+                opacity: 0;
+            }
+        }
+        
+        #three-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(96, 165, 250, 0.8),
+                         0 0 20px rgba(96, 165, 250, 0.6),
+                         0 0 30px rgba(96, 165, 250, 0.4);
+        }
+        
+        .category-selector {
+            appearance: none;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: white;
+            padding: 10px 15px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        .category-selector:focus {
+            border-color: rgba(59, 130, 246, 0.6);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            height: 8px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #6366f1);
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 10px;
+        }
+        
+        .ai-insight-card {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%);
+            border-left: 4px solid #8b5cf6;
+        }
+        
+        .trend-up {
+            color: #10b981;
+        }
+        
+        .trend-down {
+            color: #ef4444;
+        }
+        
+        .chart-container {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+        
+        .nav-tab {
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tab.active {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+        
+        .nav-tab:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .prediction-card {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.2) 100%);
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .insight-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .ai-badge {
+            background: rgba(139, 92, 246, 0.2);
+            color: #8b5cf6;
+        }
+        
+        .trend-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+        
+        .alert-badge {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        .tooltip {
+            position: relative;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .tooltip-text {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            z-index: 100;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            text-align: center;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 200px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <div id="three-container"></div>
+    
+    <div class="container mx-auto px-4 py-8 relative z-10">
+        <!-- Header with Navigation -->
+        <div class="flex flex-col md:flex-row justify-between items-center mb-10">
+            <div class="text-center mb-6 md:mb-0 floating">
+                <h1 class="text-5xl md:text-6xl font-bold mb-3 neon-text">Nexus Budget Pro</h1>
+                <p class="text-lg opacity-80">AI-Powered Financial Management</p>
+            </div>
+            
+            <div class="flex gap-4">
+                <div class="flex items-center bg-slate-800 rounded-full p-1">
+                    <div class="nav-tab active">Dashboard</div>
+                    <div class="nav-tab">Reports</div>
+                    <div class="nav-tab">Analytics</div>
+                    <div class="nav-tab relative tooltip">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge">3</span>
+                        <div class="tooltip-text">You have 3 new insights and alerts</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-800 rounded-full p-2">
+                        <i class="fas fa-user text-blue-400"></i>
+                    </div>
+                    <div class="bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full w-10 h-10 flex items-center justify-center font-bold">
+                        JD
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI Insights Bar -->
+        <div class="glass-card p-5 mb-8 ai-insight-card flex flex-wrap items-center gap-4">
+            <div class="flex items-center gap-2">
+                <div class="bg-indigo-500 p-2 rounded-lg">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <span class="font-bold">AI Insights:</span>
+            </div>
+            <div class="flex-1 flex flex-wrap gap-3">
+                <div class="insight-badge ai-badge">
+                    <i class="fas fa-chart-line"></i>
+                    Expenses trending 12% higher this month
+                </div>
+                <div class="insight-badge trend-badge">
+                    <i class="fas fa-piggy-bank"></i>
+                    You saved 8% more than last month
+                </div>
+                <div class="insight-badge alert-badge">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    High spending in Entertainment category
+                </div>
+            </div>
+            <button class="glow-button text-sm">
+                View Details <i class="ml-2 fas fa-arrow-right"></i>
+            </button>
+        </div>
+        
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid mb-8">
+            <!-- Summary Cards -->
+            <div class="glass-card p-6 income-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2">Total Income</h3>
+                        <p class="text-3xl font-bold animated-number" id="total-income">$0.00</p>
+                        <div class="flex items-center mt-2 gap-2">
+                            <span class="trend-up"><i class="fas fa-arrow-up"></i> 8.2%</span>
+                            <span class="text-sm opacity-75">vs last month</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 bg-white bg-opacity-10 rounded-full flex items-center justify-center pulse-dot">
+                        <i class="fas fa-dollar-sign text-green-400"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="income-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass-card p-6 expense-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2">Total Expenses</h3>
+                        <p class="text-3xl font-bold animated-number" id="total-expenses">$0.00</p>
+                        <div class="flex items-center mt-2 gap-2">
+                            <span class="trend-down"><i class="fas fa-arrow-up"></i> 12.5%</span>
+                            <span class="text-sm opacity-75">vs last month</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 bg-white bg-opacity-10 rounded-full flex items-center justify-center pulse-dot">
+                        <i class="fas fa-receipt text-red-400"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="expense-progress" style="width: 0%; background: linear-gradient(90deg, #ef4444, #f97316);"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass-card p-6 balance-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2">Balance</h3>
+                        <p class="text-3xl font-bold animated-number" id="balance">$0.00</p>
+                        <div class="flex items-center mt-2 gap-2">
+                            <span class="trend-down"><i class="fas fa-arrow-down"></i> 4.3%</span>
+                            <span class="text-sm opacity-75">vs last month</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 bg-white bg-opacity-10 rounded-full flex items-center justify-center pulse-dot">
+                        <i class="fas fa-wallet text-blue-400"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="balance-progress" style="width: 0%; background: linear-gradient(90deg, #3b82f6, #8b5cf6);"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Income vs Expenses Chart -->
+            <div class="glass-card p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">Income vs Expenses</h2>
+                    <div class="flex gap-2">
+                        <button class="text-xs bg-slate-800 px-3 py-1 rounded-lg">Month</button>
+                        <button class="text-xs bg-slate-800 px-3 py-1 rounded-lg">Quarter</button>
+                        <button class="text-xs bg-blue-500 px-3 py-1 rounded-lg">Year</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="incomeExpenseChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Category Breakdown Chart -->
+            <div class="glass-card p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">Spending by Category</h2>
+                    <div class="text-sm flex gap-2">
+                        <span class="opacity-75">Last 30 days</span>
+                        <i class="fas fa-filter text-blue-400"></i>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Prediction and Form Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <!-- Spending Prediction -->
+            <div class="glass-card p-6 prediction-card">
+                <h2 class="text-xl font-bold mb-6">Spending Forecast</h2>
+                <div class="flex items-center mb-4">
+                    <div class="mr-4">
+                        <div class="w-16 h-16 bg-amber-500 bg-opacity-20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-chart-line text-2xl text-amber-500"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-3xl font-bold">$3,820</p>
+                        <p class="text-sm opacity-75">Projected monthly spending</p>
+                    </div>
+                </div>
+                <div class="mt-6">
+                    <div class="flex justify-between mb-2">
+                        <span>Current Spending</span>
+                        <span>$2,450</span>
+                    </div>
+                    <div class="progress-bar bg-slate-700">
+                        <div class="progress-fill" style="width: 64%; background: linear-gradient(90deg, #f59e0b, #f97316);"></div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="flex items-center gap-2 text-sm">
+                        <i class="fas fa-info-circle text-blue-400"></i>
+                        <span>You're on track to exceed your budget by 18%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Add Transaction Form -->
+            <div class="glass-card p-6 lg:col-span-2">
+                <h2 class="text-2xl font-bold mb-6">Add Transaction</h2>
+                <form id="transaction-form" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Description</label>
+                            <input type="text" id="description" required 
+                                   class="w-full p-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300"
+                                   placeholder="Enter description">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Amount</label>
+                            <input type="number" id="amount" required step="0.01" 
+                                   class="w-full p-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300"
+                                   placeholder="0.00">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Type</label>
+                            <div class="flex gap-2">
+                                <button type="button" data-type="income" class="type-toggle w-full p-3 bg-slate-800 border border-slate-700 rounded-lg text-center focus:outline-none transition-all duration-300">Income</button>
+                                <button type="button" data-type="expense" class="type-toggle w-full p-3 bg-slate-800 border border-slate-700 rounded-lg text-center focus:outline-none transition-all duration-300">Expense</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Category</label>
+                            <select id="category" required class="category-selector w-full bg-slate-800">
+                                <option value="food">Food & Dining</option>
+                                <option value="transport">Transportation</option>
+                                <option value="shopping">Shopping</option>
+                                <option value="entertainment">Entertainment</option>
+                                <option value="bills">Bills & Utilities</option>
+                                <option value="health">Health & Fitness</option>
+                                <option value="salary">Salary</option>
+                                <option value="freelance">Freelance</option>
+                                <option value="investment">Investment</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Date</label>
+                            <input type="date" id="date" required 
+                                   class="w-full p-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300">
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <button type="submit" class="glow-button">
+                            <i class="fas fa-plus mr-2"></i> Add Transaction
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Transactions List -->
+        <div class="glass-card p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Recent Transactions</h2>
+                <div class="flex gap-2">
+                    <button class="text-sm bg-slate-800 px-4 py-2 rounded-lg">
+                        <i class="fas fa-filter mr-2"></i>Filter
+                    </button>
+                    <button class="text-sm bg-blue-500 px-4 py-2 rounded-lg">
+                        <i class="fas fa-download mr-2"></i>Export
+                    </button>
+                </div>
+            </div>
+            <div id="transactions-list" class="space-y-3">
+                <!-- Transactions will be added here -->
+                <div class="text-center py-10">
+                    <div class="text-5xl mb-4 opacity-30">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">No transactions yet</h3>
+                    <p class="opacity-75">Add your first transaction to get started</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Three.js Background Animation
+        let scene, camera, renderer, particles;
+        
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('three-container').appendChild(renderer.domElement);
+            
+            // Create floating particles
+            const geometry = new THREE.BufferGeometry();
+            const particleCount = 200;
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 30;
+                positions[i + 1] = (Math.random() - 0.5) * 30;
+                positions[i + 2] = (Math.random() - 0.5) * 30;
+                
+                colors[i] = Math.random() * 0.3 + 0.7;
+                colors[i + 1] = Math.random() * 0.3 + 0.7;
+                colors[i + 2] = Math.random() * 0.5 + 0.5;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            
+            const material = new THREE.PointsMaterial({
+                size: 0.15,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                sizeAttenuation: true
+            });
+            
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+            
+            camera.position.z = 5;
+            
+            animate();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (particles) {
+                particles.rotation.x += 0.0005;
+                particles.rotation.y += 0.001;
+                
+                const positions = particles.geometry.attributes.position.array;
+                const time = Date.now() * 0.0001;
+                
+                for (let i = 0; i < positions.length; i += 3) {
+                    positions[i] += Math.sin(time + i) * 0.01;
+                    positions[i + 1] += Math.cos(time + i) * 0.01;
+                }
+                
+                particles.geometry.attributes.position.needsUpdate = true;
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Initialize Three.js
+        initThree();
+        
+        // Initialize Charts
+        function initCharts() {
+            // Income vs Expense Chart
+            const incomeExpenseCtx = document.getElementById('incomeExpenseChart').getContext('2d');
+            const incomeExpenseChart = new Chart(incomeExpenseCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [
+                        {
+                            label: 'Income',
+                            data: [4200, 3800, 4500, 5100, 4900, 5300, 5700, 5400, 6000, 6200, 5800, 6500],
+                            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Expenses',
+                            data: [3200, 3500, 3800, 4100, 3900, 4200, 4500, 4700, 4400, 4800, 5100, 5300],
+                            backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#e2e8f0'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#94a3b8'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                callback: function(value) {
+                                    return '$' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Category Breakdown Chart
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            const categoryChart = new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Food', 'Shopping', 'Transport', 'Entertainment', 'Bills', 'Health'],
+                    datasets: [{
+                        data: [25, 20, 15, 18, 12, 10],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.8)',
+                            'rgba(139, 92, 246, 0.8)',
+                            'rgba(14, 165, 233, 0.8)',
+                            'rgba(245, 158, 11, 0.8)',
+                            'rgba(20, 184, 166, 0.8)',
+                            'rgba(244, 63, 94, 0.8)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    cutout: '65%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                color: '#e2e8f0',
+                                padding: 20,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Budget Tracker Logic
+        let transactions = [];
+        let totalIncome = 0;
+        let totalExpenses = 0;
+        
+        function createSparkle(x, y) {
+            const sparkle = document.createElement('div');
+            sparkle.className = 'sparkle';
+            sparkle.style.left = x + 'px';
+            sparkle.style.top = y + 'px';
+            sparkle.style.width = '20px';
+            sparkle.style.height = '20px';
+            sparkle.style.background = 'radial-gradient(circle, #fff 0%, transparent 70%)';
+            sparkle.style.borderRadius = '50%';
+            document.body.appendChild(sparkle);
+            
+            setTimeout(() => {
+                sparkle.remove();
+            }, 1000);
+        }
+        
+        function updateSummary() {
+            const balance = totalIncome - totalExpenses;
+            const maxAmount = Math.max(totalIncome, totalExpenses, Math.abs(balance));
+            
+            // Update numbers with animation
+            document.getElementById('total-income').textContent = `$${totalIncome.toFixed(2)}`;
+            document.getElementById('total-expenses').textContent = `$${totalExpenses.toFixed(2)}`;
+            document.getElementById('balance').textContent = `$${balance.toFixed(2)}`;
+            
+            // Update progress bars
+            const incomeProgress = maxAmount > 0 ? (totalIncome / maxAmount) * 100 : 0;
+            const expenseProgress = maxAmount > 0 ? (totalExpenses / maxAmount) * 100 : 0;
+            const balanceProgress = maxAmount > 0 ? (Math.abs(balance) / maxAmount) * 100 : 0;
+            
+            document.getElementById('income-progress').style.width = incomeProgress + '%';
+            document.getElementById('expense-progress').style.width = expenseProgress + '%';
+            document.getElementById('balance-progress').style.width = balanceProgress + '%';
+            
+            // Change balance color based on positive/negative
+            const balanceElement = document.getElementById('balance');
+            if (balance >= 0) {
+                balanceElement.style.color = '#10b981';
+            } else {
+                balanceElement.style.color = '#ef4444';
+            }
+        }
+        
+        function addTransaction(description, amount, type, category, date) {
+            const transaction = {
+                id: Date.now(),
+                description,
+                amount: parseFloat(amount),
+                type,
+                category,
+                date: date || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+            };
+            
+            transactions.unshift(transaction);
+            
+            if (type === 'income') {
+                totalIncome += transaction.amount;
+            } else {
+                totalExpenses += transaction.amount;
+            }
+            
+            updateSummary();
+            renderTransactions();
+            
+            // Create sparkle effect
+            const button = document.querySelector('.glow-button');
+            const rect = button.getBoundingClientRect();
+            createSparkle(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            
+            // Add notification badge for demo
+            document.querySelector('.notification-badge').textContent = 
+                parseInt(document.querySelector('.notification-badge').textContent) + 1;
+        }
+        
+        function deleteTransaction(id) {
+            const transaction = transactions.find(t => t.id === id);
+            if (transaction) {
+                if (transaction.type === 'income') {
+                    totalIncome -= transaction.amount;
+                } else {
+                    totalExpenses -= transaction.amount;
+                }
+                
+                transactions = transactions.filter(t => t.id !== id);
+                updateSummary();
+                renderTransactions();
+            }
+        }
+        
+        function getCategoryIcon(category) {
+            const icons = {
+                food: '🍽️',
+                transport: '🚗',
+                shopping: '🛍️',
+                entertainment: '🎬',
+                bills: '💡',
+                health: '💊',
+                salary: '💼',
+                freelance: '💻',
+                investment: '📈',
+                other: '📋'
+            };
+            return icons[category] || '📋';
+        }
+        
+        function getCategoryColor(category) {
+            const colors = {
+                food: 'bg-blue-500',
+                transport: 'bg-cyan-500',
+                shopping: 'bg-purple-500',
+                entertainment: 'bg-amber-500',
+                bills: 'bg-teal-500',
+                health: 'bg-rose-500',
+                salary: 'bg-green-500',
+                freelance: 'bg-indigo-500',
+                investment: 'bg-emerald-500',
+                other: 'bg-slate-500'
+            };
+            return colors[category] || 'bg-slate-500';
+        }
+        
+        function renderTransactions() {
+            const container = document.getElementById('transactions-list');
+            
+            if (transactions.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10">
+                        <div class="text-5xl mb-4 opacity-30">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2">No transactions yet</h3>
+                        <p class="opacity-75">Add your first transaction to get started</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = transactions.map(transaction => `
+                <div class="transaction-item glass-card p-4 flex items-center justify-between slide-in">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 ${getCategoryColor(transaction.category)} bg-opacity-20 rounded-full flex items-center justify-center text-xl">
+                            ${getCategoryIcon(transaction.category)}
+                        </div>
+                        <div>
+                            <h4 class="font-semibold">${transaction.description}</h4>
+                            <p class="text-sm opacity-70">${transaction.category} • ${transaction.date}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <span class="text-xl font-bold ${transaction.type === 'income' ? 'text-green-400' : 'text-red-400'}">
+                            ${transaction.type === 'income' ? '+' : '-'}$${transaction.amount.toFixed(2)}
+                        </span>
+                        <button onclick="deleteTransaction(${transaction.id})" 
+                                class="action-btn bg-slate-700 hover:bg-slate-600 text-white p-2 rounded-lg transition-all duration-300">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        <button class="action-btn bg-slate-700 hover:bg-slate-600 text-white p-2 rounded-lg transition-all duration-300">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Initialize date field with today's date
+        document.getElementById('date').valueAsDate = new Date();
+        
+        // Initialize type toggle buttons
+        document.querySelectorAll('.type-toggle').forEach(button => {
+            button.addEventListener('click', function() {
+                document.querySelectorAll('.type-toggle').forEach(btn => {
+                    btn.classList.remove('bg-blue-500', 'text-white');
+                    btn.classList.add('bg-slate-800');
+                });
+                this.classList.remove('bg-slate-800');
+                this.classList.add('bg-blue-500', 'text-white');
+            });
+        });
+        
+        // Form submission
+        document.getElementById('transaction-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const description = document.getElementById('description').value;
+            const amount = document.getElementById('amount').value;
+            const type = document.querySelector('.type-toggle.bg-blue-500')?.dataset.type || 'expense';
+            const category = document.getElementById('category').value;
+            const date = document.getElementById('date').value;
+            
+            addTransaction(description, amount, type, category, date);
+            
+            // Reset form
+            this.reset();
+            document.getElementById('date').valueAsDate = new Date();
+            
+            // Add success animation to button
+            const button = document.querySelector('.glow-button');
+            button.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                button.style.transform = 'scale(1)';
+            }, 150);
+        });
+        
+        // Window resize handler for Three.js
+        window.addEventListener('resize', function() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // Initial render
+        initCharts();
+        
+        // Add some demo transactions
+        setTimeout(() => {
+            addTransaction("Monthly Salary", "4500", "income", "salary");
+            addTransaction("Grocery Shopping", "125.75", "expense", "food");
+            addTransaction("Freelance Project", "1200", "income", "freelance");
+            addTransaction("Electricity Bill", "85.30", "expense", "bills");
+            addTransaction("New Headphones", "199.99", "expense", "shopping");
+        }, 1000);
+    </script>
+</body>
+</html>
