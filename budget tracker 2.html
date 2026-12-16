@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanceFlow Pro - Advanced Budget Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
+        
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --dark-gradient: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.8);
+            --shadow-light: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --shadow-medium: 0 20px 60px rgba(0, 0, 0, 0.15);
+            --shadow-heavy: 0 30px 80px rgba(0, 0, 0, 0.25);
+        }
+        
+        * {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        .glass-morphism {
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: var(--shadow-light);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-morphism::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .glass-morphism:hover::before {
+            opacity: 1;
+        }
+        
+        .glass-morphism:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: var(--shadow-heavy);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .premium-button {
+            background: var(--success-gradient);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-weight: 600;
+            padding: 16px 32px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 30px rgba(79, 172, 254, 0.3);
+            position: relative;
+            overflow: hidden;
+            font-size: 16px;
+            letter-spacing: 0.5px;
+        }
+        
+        .premium-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .premium-button:hover::before {
+            left: 100%;
+        }
+        
+        .premium-button:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 15px 40px rgba(79, 172, 254, 0.4);
+        }
+        
+        .premium-button:active {
+            transform: translateY(0) scale(0.98);
+        }
+        
+        .metric-card {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--success-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .metric-card.income::before {
+            background: var(--success-gradient);
+        }
+        
+        .metric-card.expense::before {
+            background: var(--danger-gradient);
+        }
+        
+        .metric-card.balance::before {
+            background: var(--warning-gradient);
+        }
+        
+        .metric-card:hover::before {
+            opacity: 0.1;
+        }
+        
+        .metric-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-icon::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transition: all 0.4s ease;
+            transform: translate(-50%, -50%);
+        }
+        
+        .metric-card:hover .metric-icon::before {
+            width: 100px;
+            height: 100px;
+        }
+        
+        .animated-counter {
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: inline-block;
+        }
+        
+        .progress-ring {
+            width: 120px;
+            height: 120px;
+            position: relative;
+        }
+        
+        .progress-ring-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, #4facfe 0%, #00f2fe 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .progress-ring-circle::before {
+            content: '';
+            position: absolute;
+            width: 80%;
+            height: 80%;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+        }
+        
+        .progress-value {
+            position: relative;
+            z-index: 1;
+            font-size: 18px;
+            font-weight: 700;
+            color: white;
+        }
+        
+        .transaction-item {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .transaction-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.6s ease;
+        }
+        
+        .transaction-item:hover::before {
+            left: 100%;
+        }
+        
+        .transaction-item:hover {
+            transform: translateX(8px) scale(1.02);
+            box-shadow: var(--shadow-medium);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .delete-button {
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            padding: 8px;
+            cursor: pointer;
+        }
+        
+        .transaction-item:hover .delete-button {
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        .delete-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+        }
+        
+        .form-input {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            color: var(--text-primary);
+            padding: 16px 20px;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 16px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+        
+        .form-input::placeholder {
+            color: var(--text-secondary);
+        }
+        
+        .form-input:focus {
+            border-color: rgba(79, 172, 254, 0.6);
+            box-shadow: 0 0 0 4px rgba(79, 172, 254, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .form-select {
+            appearance: none;
+            background: var(--glass-bg) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 16px center;
+            background-size: 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            color: var(--text-primary);
+            padding: 16px 20px;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 16px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+        
+        .form-select:focus {
+            border-color: rgba(79, 172, 254, 0.6);
+            box-shadow: 0 0 0 4px rgba(79, 172, 254, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .slide-in {
+            animation: slideInFade 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @keyframes slideInFade {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        .pulse-glow {
+            animation: pulseGlow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes pulseGlow {
+            from {
+                box-shadow: 0 0 20px rgba(79, 172, 254, 0.3);
+            }
+            to {
+                box-shadow: 0 0 40px rgba(79, 172, 254, 0.6);
+            }
+        }
+        
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            33% { transform: translateY(-20px) rotate(1deg); }
+            66% { transform: translateY(-10px) rotate(-1deg); }
+        }
+        
+        .stagger-animation {
+            animation: staggerIn 0.8s ease-out both;
+        }
+        
+        @keyframes staggerIn {
+            from {
+                opacity: 0;
+                transform: translateY(50px) rotateX(-20deg);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0deg);
+            }
+        }
+        
+        .category-badge {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .category-badge:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--text-primary);
+            transform: scale(1.05);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            padding: 20px;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .success-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(79, 172, 254, 0.3);
+            transform: scale(0);
+            animation: ripple 0.6s linear;
+            pointer-events: none;
+        }
+        
+        @keyframes ripple {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+        
+        #three-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .brand-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 900;
+            font-size: 3.5rem;
+            letter-spacing: -2px;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.3);
+        }
+        
+        .subtitle {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 1.25rem;
+            letter-spacing: 0.5px;
+        }
+        .transaction-item.income {
+            border-left: 4px solid #4facfe;
+        }
+        
+        .transaction-item.expense {
+            border-left: 4px solid #fa709a;
+        }
+        
+        .category-badge.active {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 0;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        @keyframes highlight {
+            0% { background: rgba(79, 172, 254, 0.3); }
+            100% { background: transparent; }
+        }
+        
+        .highlight {
+            animation: highlight 1.5s ease;
+        }
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 2rem;
+            position: relative;
+            display: inline-block;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 50%;
+            height: 3px;
+            background: var(--success-gradient);
+            border-radius: 2px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="text-white">
+    <div id="three-container"></div>
+    
+    <div class="container mx-auto px-6 py-12 max-w-7xl relative z-10">
+        <!-- Professional Header -->
+        <header class="text-center mb-16 floating-element">
+            <h1 class="brand-title mb-4">FinanceFlow Pro</h1>
+            <p class="subtitle">Professional Budget Management Platform</p>
+            <div class="mt-8 flex justify-center">
+                <div class="w-24 h-1 bg-gradient-to-r from-blue-400 to-purple-500 rounded-full"></div>
+            </div>
+        </header>
+        
+        <!-- Advanced Metrics Dashboard -->
+        <section class="stats-grid fade-in">
+            <div class="glass-morphism metric-card income p-8 stagger-animation">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="metric-icon bg-gradient-to-r from-green-400 to-blue-500">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                        </svg>
+                    </div>
+                    <div class="progress-ring">
+                        <div class="progress-ring-circle">
+                            <div class="progress-value" id="income-percentage">0%</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-2 text-gray-300">Total Income</h3>
+                    <p class="text-4xl font-bold animated-counter" id="total-income">$0.00</p>
+                    <p class="text-sm text-green-400 mt-2" id="income-trend">↗ +0% from last period</p>
+                </div>
+            </div>
+            
+            <div class="glass-morphism metric-card expense p-8 stagger-animation" style="animation-delay: 0.1s;">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="metric-icon bg-gradient-to-r from-red-400 to-pink-500">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
+                        </svg>
+                    </div>
+                    <div class="progress-ring">
+                        <div class="progress-ring-circle" style="background: conic-gradient(from 0deg, #fa709a 0%, #fee140 100%);">
+                            <div class="progress-value" id="expense-percentage">0%</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-2 text-gray-300">Total Expenses</h3>
+                    <p class="text-4xl font-bold animated-counter" id="total-expenses">$0.00</p>
+                    <p class="text-sm text-red-400 mt-2" id="expense-trend">↗ +0% from last period</p>
+                </div>
+            </div>
+            
+            <div class="glass-morphism metric-card balance p-8 stagger-animation" style="animation-delay: 0.2s;">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="metric-icon bg-gradient-to-r from-purple-400 to-indigo-500">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
+                        </svg>
+                    </div>
+                    <div class="progress-ring">
+                        <div class="progress-ring-circle" style="background: conic-gradient(from 0deg, #43e97b 0%, #38f9d7 100%);">
+                            <div class="progress-value" id="balance-percentage">0%</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-2 text-gray-300">Net Balance</h3>
+                    <p class="text-4xl font-bold animated-counter" id="balance">$0.00</p>
+                    <p class="text-sm text-green-400 mt-2" id="balance-trend">↗ Healthy financial position</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Transaction Form -->
+        <section class="glass-morphism p-10 mb-12 fade-in">
+            <h2 class="section-title text-center mb-8">Add New Transaction</h2>
+            <form id="transaction-form" class="space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-300 mb-3">Transaction Description</label>
+                        <input type="text" id="description" required 
+                               class="form-input"
+                               placeholder="Enter transaction description">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-300 mb-3">Amount ($)</label>
+                        <input type="number" id="amount" required step="0.01" 
+                               class="form-input"
+                               placeholder="0.00">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-300 mb-3">Transaction Type</label>
+                        <select id="type" required class="form-select">
+                            <option value="">Select type</option>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-300 mb-3">Category</label>
+                        <select id="category" required class="form-select">
+                            <option value="">Select category</option>
+                            <option value="salary">💼 Salary & Wages</option>
+                            <option value="freelance">💻 Freelance Work</option>
+                            <option value="investment">📈 Investments</option>
+                            <option value="business">🏢 Business Income</option>
+                            <option value="food">🍽️ Food & Dining</option>
+                            <option value="transport">🚗 Transportation</option>
+                            <option value="shopping">🛍️ Shopping</option>
+                            <option value="entertainment">🎬 Entertainment</option>
+                            <option value="bills">💡 Bills & Utilities</option>
+                            <option value="health">💊 Health & Medical</option>
+                            <option value="education">📚 Education</option>
+                            <option value="travel">✈️ Travel</option>
+                            <option value="other">📋 Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="text-center pt-6">
+                    <button type="submit" class="premium-button pulse-glow">
+                        <span class="relative z-10">Add Transaction</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+        
+        <!-- Transactions List -->
+        <section class="glass-morphism p-10 fade-in">
+            <h2 class="section-title mb-8">Transaction History</h2>
+            <div class="mb-6 flex flex-wrap gap-3" id="category-filters">
+                <!-- Category filters will be added here -->
+            </div>
+            <div id="transactions-list" class="space-y-4">
+                <!-- Transactions will be populated here -->
+            </div>
+        </section>
+    </div>
+    
+    <script>
+        // Three.js Advanced Background
+        let scene, camera, renderer, particles, mouseX = 0, mouseY = 0;
+        
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('three-container').appendChild(renderer.domElement);
+            
+            // Create sophisticated particle system
+            const geometry = new THREE.BufferGeometry();
+            const particleCount = 150;
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            const sizes = new Float32Array(particleCount);
+            
+            const colorPalette = [
+                new THREE.Color(0x667eea),
+                new THREE.Color(0x764ba2),
+                new THREE.Color(0x4facfe),
+                new THREE.Color(0x00f2fe),
+                new THREE.Color(0xfa709a),
+                new THREE.Color(0xfee140)
+            ];
+            
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 50;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 50;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 50;
+                
+                const color = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+                colors[i * 3] = color.r;
+                colors[i * 3 + 1] = color.g;
+                colors[i * 3 + 2] = color.b;
+                
+                sizes[i] = Math.random() * 0.5 + 0.5;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            
+            const material = new THREE.ShaderMaterial({
+                vertexColors: true,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                vertexShader: `
+                    attribute float size;
+                    varying vec3 vColor;
+                    void main() {
+                        vColor = color;
+                        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                        gl_PointSize = size * (300.0 / -mvPosition.z);
+                        gl_Position = projectionMatrix * mvPosition;
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vColor;
+                    void main() {
+                        float r = distance(gl_PointCoord, vec2(0.5, 0.5));
+                        if (r > 0.5) discard;
+                        float alpha = 1.0 - (r * 2.0);
+                        gl_FragColor = vec4(vColor, alpha * 0.8);
+                    }
+                `
+            });
+
+            
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+            
+            camera.position.z = 30;
+            
+            // Mouse interaction
+            document.addEventListener('mousemove', (event) => {
+                mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+                mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+            });
+            
+            animate();
+            
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const time = Date.now() * 0.001;
+            
+            if (particles) {
+                particles.rotation.x = time * 0.1 + mouseY * 0.1;
+                particles.rotation.y = time * 0.15 + mouseX * 0.1;
+                
+                const positions = particles.geometry.attributes.position.array;
+                for (let i = 0; i < positions.length; i += 3) {
+                    // Add subtle floating motion
+                    positions[i] += Math.sin(time + i) * 0.01;
+                    positions[i + 1] += Math.cos(time + i) * 0.01;
+                }
+                particles.geometry.attributes.position.needsUpdate = true;
+            }
+            
+            // Camera follows mouse for parallax effect
+            camera.position.x += (mouseX * 5 - camera.position.x) * 0.05;
+            camera.position.y += (mouseY * 5 - camera.position.y) * 0.05;
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Initialize Three.js
+        initThree();
+        
+        // =====================
+        // Budget Tracker Logic
+        // =====================
+        // Initialize transactions array
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let selectedCategory = 'all';
+        
+        // DOM Elements
+        const transactionForm = document.getElementById('transaction-form');
+        const transactionsList = document.getElementById('transactions-list');
+        const categoryFilters = document.getElementById('category-filters');
+        
+        // Initialize the app
+        function initApp() {
+            renderTransactions();
+            updateMetrics();
+            generateCategoryFilters();
+            attachEventListeners();
+        }
+         // Add event listeners
+        function attachEventListeners() {
+            // Form submission
+            transactionForm.addEventListener('submit', addTransaction);
+            
+            // Category filter buttons
+            categoryFilters.addEventListener('click', (e) => {
+                if (e.target.classList.contains('category-badge')) {
+                    const buttons = categoryFilters.querySelectorAll('.category-badge');
+                    buttons.forEach(btn => btn.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    selectedCategory = e.target.dataset.category;
+                    renderTransactions();
+                }
+            });
+        }
+        
+        // Add new transaction
+        function addTransaction(e) {
+            e.preventDefault();
+            
+            const description = document.getElementById('description').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const type = document.getElementById('type').value;
+            const category = document.getElementById('category').value;
+            
+            if (!description || isNaN(amount) || !type || !category) {
+                alert('Please fill all fields correctly');
+                return;
+            }
+            
+            const transaction = {
+                id: Date.now(),
+                description,
+                amount,
+                type,
+                category,
+                date: new Date().toISOString()
+            };
+            
+            transactions.unshift(transaction);
+            saveToLocalStorage();
+            renderTransactions();
+            updateMetrics();
+            
+            // Clear form
+            document.getElementById('description').value = '';
+            document.getElementById('amount').value = '';
+            document.getElementById('type').value = '';
+            document.getElementById('category').value = '';
+            
+            // Add visual feedback
+            const button = transactionForm.querySelector('button');
+            button.classList.add('success');
+            setTimeout(() => button.classList.remove('success'), 1000);
+        }
+        
+        // Delete transaction
+        function deleteTransaction(id) {
+            transactions = transactions.filter(transaction => transaction.id !== id);
+            saveToLocalStorage();
+            renderTransactions();
+            updateMetrics();
+        }
+        
+        // Save to localStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+        function generateCategoryFilters() {
+            const categories = [...new Set(transactions.map(t => t.category))];
+            
+            categories.forEach(category => {
+                const option = document.querySelector(`#category option[value="${category}"]`);
+                if (option) {
+                    const badge = document.createElement('button');
+                    badge.className = 'category-badge';
+                    badge.dataset.category = category;
+                    badge.textContent = option.textContent;
+                    categoryFilters.appendChild(badge);
+                }
+            });
+        }
+        
+        // Render transactions
+        function renderTransactions() {
+            if (transactions.length === 0) {
+                transactionsList.innerHTML = `
+                    <div class="empty-state">
+                        <svg class="w-16 h-16 mx-auto mb-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                        </svg>
+                        <p class="text-xl">No transactions yet</p>
+                        <p class="mt-2">Add your first transaction to get started</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let filteredTransactions = transactions;
+            
+            // Apply category filter
+            if (selectedCategory !== 'all') {
+                if (selectedCategory === 'income' || selectedCategory === 'expense') {
+                    filteredTransactions = transactions.filter(t => t.type === selectedCategory);
+                } else {
+                    filteredTransactions = transactions.filter(t => t.category === selectedCategory);
+                }
+            }
+            
+            // Clear the list
+            transactionsList.innerHTML = '';
+            
+            // Add transactions
+            filteredTransactions.forEach(transaction => {
+                const transactionEl = document.createElement('div');
+                transactionEl.className = `glass-morphism transaction-item ${transaction.type} p-6 slide-in`;
+                transactionEl.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center">
+                            <div class="mr-4 w-10 h-10 rounded-xl flex items-center justify-center ${transaction.type === 'income' ? 'bg-green-900/30' : 'bg-red-900/30'}">
+                                ${getCategoryIcon(transaction.category)}
+                            </div>
+                            <div>
+                                <h3 class="font-semibold">${transaction.description}</h3>
+                                <p class="text-sm text-gray-400">${formatDate(transaction.date)} • ${getCategoryName(transaction.category)}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold text-lg ${transaction.type === 'income' ? 'text-green-400' : 'text-red-400'}">
+                                ${transaction.type === 'income' ? '+' : '-'}$${transaction.amount.toFixed(2)}
+                            </p>
+                            <button class="delete-button mt-2" data-id="${transaction.id}">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                transactionsList.appendChild(transactionEl);
+                
+                // Add delete event listener
+                const deleteBtn = transactionEl.querySelector('.delete-button');
+                deleteBtn.addEventListener('click', () => {
+                    deleteTransaction(transaction.id);
+                });
+            });
+        }
+        
+        // Get category icon
+        function getCategoryIcon(category) {
+            const options = document.querySelectorAll('#category option');
+            for (let option of options) {
+                if (option.value === category) {
+                    return option.textContent.split(' ')[0]; // Get the emoji
+                }
+            }
+            return '📋';
+        }
+        
+        // Get category name
+        function getCategoryName(category) {
+            const options = document.querySelectorAll('#category option');
+            for (let option of options) {
+                if (option.value === category) {
+                    return option.textContent.split(' ').slice(1).join(' ');
+                }
+            }
+            return 'Other';
+        }
+        
+        // Format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        }
+        
+        // Update metrics
+        function updateMetrics() {
+            const totalIncome = transactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + t.amount, 0);
+            
+            const totalExpenses = transactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + t.amount, 0);
+            
+            const netBalance = totalIncome - totalExpenses;
+            // Update DOM elements
+            animateValue('total-income', 0, totalIncome, 1000);
+            animateValue('total-expenses', 0, totalExpenses, 1000);
+            animateValue('balance', 0, netBalance, 1000);
+            
+            // Update progress rings
+            document.getElementById('income-percentage').textContent = 
+                totalIncome > 0 ? '100%' : '0%';
+                
+            document.getElementById('expense-percentage').textContent = 
+                totalIncome > 0 ? `${Math.round((totalExpenses / totalIncome) * 100)}%` : '0%';
+                
+            document.getElementById('balance-percentage').textContent = 
+                totalIncome > 0 ? `${Math.round((netBalance / totalIncome) * 100)}%` : '0%';
+            
+            // Update trends
+            document.getElementById('income-trend').textContent = 
+                totalIncome > 0 ? '↗ Good income flow' : '→ No income recorded';
+                
+            document.getElementById('expense-trend').textContent = 
+                totalExpenses > 0 ? '↘ Expenses under control' : '→ No expenses recorded';
+                
+            document.getElementById('balance-trend').textContent = 
+                netBalance >= 0 ? '↗ Healthy financial position' : '↘ Negative balance';
+        }
+        
+        // Animate value counters
+        function animateValue(id, start, end, duration) {
+            const element = document.getElementById(id);
+            if (!element) return;
+            
+            const range = end - start;
+            let current = start;
+            const increment = end > start ? 1 : -1;
+            const stepTime = Math.abs(Math.floor(duration / range));
+            const timer = setInterval(() => {
+                current += increment;
+                element.textContent = `$${current.toFixed(2)}`;
+                
+                if (current === end) {
+                    clearInterval(timer);
+                    element.classList.add('highlight');
+                    setTimeout(() => element.classList.remove('highlight'), 1500);
+                }
+            }, stepTime);
+        }
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
